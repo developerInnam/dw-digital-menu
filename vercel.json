@@ -1,10 +1,6 @@
 {
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "https://digital-menu-backend-theta.vercel.app/api/:1"
-    },
-    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
