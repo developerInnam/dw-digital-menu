@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { dbService, getDbStatus, seedDatabaseIfEmpty } from './db.js';
 import { hashPassword, comparePassword, generateToken, verifyToken, DEFAULT_VENDOR_PERMISSIONS, DEFAULT_ADMIN_PERMISSIONS } from './utils/auth.js';
 import { authenticate, authorize, AuthRequest } from './middleware/auth.js';
-import { broadcastToVendor } from './server.js';
+import { broadcastToVendor } from './broadcast.js';
 
 const router = Router();
 

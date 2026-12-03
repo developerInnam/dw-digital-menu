@@ -5,6 +5,7 @@ import { createServer } from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
 import apiRoutes from './routes.js';
 import { initDatabase } from './db.js';
+import { registerClient } from './broadcast.js';
 
 dotenv.config();
 dotenv.config({ path: '.env.local' });
@@ -82,7 +83,7 @@ app.use((err: any, req: any, res: any, next: any) => {
 // WebSocket Server for real-time order updates
 const wss = new WebSocketServer({ server, path: '/ws' });
 
-const clients = new Map<WebSocket, string>(); // Map WebSocket to vendorId
+const unregisterFns = new Map<WebSocket, () => void>();
 
 wss.on('connection', (ws: WebSocket) => {
   console.log('🔌 [WebSocket] New client connected');
@@ -91,7 +92,12 @@ wss.on('connection', (ws: WebSocket) => {
     try {
       const data = JSON.parse(message.toString());
       if (data.type === 'subscribe' && data.vendorId) {
-        clients.set(ws, data.vendorId);
+        unregisterFns.get(ws)?.();
+        unregisterFns.set(ws, registerClient({
+          vendorId: data.vendorId,
+          send: (payload) => ws.send(payload),
+          isOpen: () => ws.readyState === WebSocket.OPEN,
+        }));
         console.log(`📡 [WebSocket] Client subscribed to vendor: ${data.vendorId}`);
       }
     } catch (err) {
@@ -100,7 +106,8 @@ wss.on('connection', (ws: WebSocket) => {
   });
 
   ws.on('close', () => {
-    clients.delete(ws);
+    unregisterFns.get(ws)?.();
+    unregisterFns.delete(ws);
     console.log('🔌 [WebSocket] Client disconnected');
   });
 
@@ -108,16 +115,6 @@ wss.on('connection', (ws: WebSocket) => {
     console.error('WebSocket error:', error);
   });
 });
-
-// Broadcast function to send updates to specific vendor clients
-export function broadcastToVendor(vendorId: string, data: any) {
-  const message = JSON.stringify(data);
-  clients.forEach((clientVendorId, ws) => {
-    if (clientVendorId === vendorId && ws.readyState === WebSocket.OPEN) {
-      ws.send(message);
-    }
-  });
-}
 
 // For Vercel deployment - export the app
 export default app;
