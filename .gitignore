@@ -5,3 +5,6 @@ coverage/
 .DS_Store
 *.log
 NUL
+.env
+.env.local
+server/.env
