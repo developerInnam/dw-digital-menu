@@ -49,17 +49,6 @@ export const CustomerView: React.FC = () => {
     isLoading
   } = useApp();
 
-  if (!activeVendor) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600 mx-auto mb-3"></div>
-          <p className="text-slate-600">Loading vendor data...</p>
-        </div>
-      </div>
-    );
-  }
-
   // Set vendor based on URL slug
   useEffect(() => {
     if (vendorSlug && vendors.length > 0) {
@@ -115,6 +104,18 @@ export const CustomerView: React.FC = () => {
       })
       .slice(0, 3);
   }, [cart, products]);
+
+  // Show loading state if vendor is not yet loaded
+  if (!activeVendor) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600 mx-auto mb-3"></div>
+          <p className="text-slate-600">Loading vendor data...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Filtered products list
   const filteredProducts = useMemo(() => {
