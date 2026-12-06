@@ -135,62 +135,56 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [dbStatus, setDbStatus] = useState<DbStatusData | null>(null);
   const [isDbModalOpen, setIsDbModalOpen] = useState<boolean>(false);
 
-  const [vendors, setVendors] = useState<Vendor[]>(() => {
-    const saved = localStorage.getItem('dinesmart_vendors');
-    return saved ? JSON.parse(saved) : [];
-  });
-
-  const [activeVendorId, setActiveVendorId] = useState<string>(() => {
-    const saved = localStorage.getItem('dinesmart_activeVendorId');
-    return saved || '';
-  });
-
-  const [categories, setCategories] = useState<Category[]>(() => {
-    const saved = localStorage.getItem('dinesmart_categories');
-    return saved ? JSON.parse(saved) : [];
-  });
-
-  const [products, setProducts] = useState<Product[]>(() => {
-    const saved = localStorage.getItem('dinesmart_products');
-    return saved ? JSON.parse(saved) : [];
-  });
-
+  const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [activeVendorId, setActiveVendorId] = useState<string>('');
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [combos] = useState<ComboItem[]>([]);
-
-  const [cart, setCart] = useState<CartItem[]>(() => {
-    const saved = localStorage.getItem('dinesmart_cart');
-    return saved ? JSON.parse(saved) : [];
-  });
-
+  const [cart, setCart] = useState<CartItem[]>([]);
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [isRedeemingPoints, setIsRedeemingPoints] = useState<boolean>(false);
-
-  const [orders, setOrders] = useState<Order[]>(() => {
-    const saved = localStorage.getItem('dinesmart_orders');
-    return saved ? JSON.parse(saved) : [];
-  });
-
+  const [orders, setOrders] = useState<Order[]>([]);
   const [activeTrackingOrderId, setActiveTrackingOrderId] = useState<string | null>(null);
-
-  const [tables, setTables] = useState<TableItem[]>(() => {
-    const saved = localStorage.getItem('dinesmart_tables');
-    return saved ? JSON.parse(saved) : [];
-  });
-
-  const [coupons, setCoupons] = useState<Coupon[]>(() => {
-    const saved = localStorage.getItem('dinesmart_coupons');
-    return saved ? JSON.parse(saved) : [];
-  });
-
-  const [customers, setCustomers] = useState<Customer[]>(() => {
-    const saved = localStorage.getItem('dinesmart_customers');
-    return saved ? JSON.parse(saved) : [];
-  });
-
+  const [tables, setTables] = useState<TableItem[]>([]);
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
   const [subscriptionPlans, setSubscriptionPlansState] = useState<SubscriptionPlan[]>([]);
-
   const [soundAlertEnabled, setSoundAlertEnabled] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Load from localStorage on client-side only (after mount)
+  useEffect(() => {
+    try {
+      const savedVendors = localStorage.getItem('dinesmart_vendors');
+      if (savedVendors) setVendors(JSON.parse(savedVendors));
+
+      const savedActiveVendorId = localStorage.getItem('dinesmart_activeVendorId');
+      if (savedActiveVendorId) setActiveVendorId(savedActiveVendorId);
+
+      const savedCategories = localStorage.getItem('dinesmart_categories');
+      if (savedCategories) setCategories(JSON.parse(savedCategories));
+
+      const savedProducts = localStorage.getItem('dinesmart_products');
+      if (savedProducts) setProducts(JSON.parse(savedProducts));
+
+      const savedCart = localStorage.getItem('dinesmart_cart');
+      if (savedCart) setCart(JSON.parse(savedCart));
+
+      const savedOrders = localStorage.getItem('dinesmart_orders');
+      if (savedOrders) setOrders(JSON.parse(savedOrders));
+
+      const savedTables = localStorage.getItem('dinesmart_tables');
+      if (savedTables) setTables(JSON.parse(savedTables));
+
+      const savedCoupons = localStorage.getItem('dinesmart_coupons');
+      if (savedCoupons) setCoupons(JSON.parse(savedCoupons));
+
+      const savedCustomers = localStorage.getItem('dinesmart_customers');
+      if (savedCustomers) setCustomers(JSON.parse(savedCustomers));
+    } catch (err) {
+      console.warn('Error loading from localStorage:', err);
+    }
+  }, []);
 
   // Sync to local storage as secondary cache
   useEffect(() => {
