@@ -84,18 +84,6 @@ export const CustomerView: React.FC = () => {
 
   const { placeOrder, activeTrackingOrderId, setActiveTrackingOrderId } = useApp();
 
-  // Show loading state if vendor is not yet loaded
-  if (!activeVendor) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600 mx-auto mb-3"></div>
-          <p className="text-slate-600">Loading vendor data...</p>
-        </div>
-      </div>
-    );
-  }
-
   // Active or most recent order to allow tracking badge
   const recentOrder = orders[0];
 
@@ -146,6 +134,18 @@ export const CustomerView: React.FC = () => {
       return true;
     });
   }, [products, searchQuery, selectedCategoryId, filterMode, vegFilter]);
+
+  // Show loading state if vendor is not yet loaded
+  if (!activeVendor) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600 mx-auto mb-3"></div>
+          <p className="text-slate-600">Loading vendor data...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 pb-28">
