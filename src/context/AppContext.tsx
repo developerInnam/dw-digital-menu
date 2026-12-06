@@ -303,7 +303,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if (activeVendor) {
       wsService.connect(activeVendor.id);
-      
+
+      // Polling fallback for environments without WebSocket support
+      // (e.g. Vercel serverless functions cannot hold WS connections)
+      let pollTimer: number | undefined;
+      const knownOrderIds = new Set<string>();
+      let isFirstPoll = true;
+      if (!wsService.isSupported()) {
+        const pollOrders = async () => {
+          try {
+            const fresh = await api.getOrders();
+            if (!fresh?.length) return;
+            const newOrderIds = fresh.filter(o => !knownOrderIds.has(o.id)).map(o => o.id);
+            fresh.forEach(o => knownOrderIds.add(o.id));
+            setOrders(prev => {
+              const serverIds = new Set(fresh.map(o => o.id));
+              const localOnly = prev.filter(o => !serverIds.has(o.id));
+              return [...localOnly, ...fresh];
+            });
+            if (!isFirstPoll && newOrderIds.length > 0 && soundAlertEnabled) {
+              soundManager.playNewOrderDing();
+            }
+            isFirstPoll = false;
+          } catch {
+            // backend unreachable - keep polling
+          }
+        };
+        pollOrders();
+        pollTimer = window.setInterval(pollOrders, 15000);
+      }
+
       const handleWebSocketMessage = (message: WebSocketMessage) => {
         if (message.type === 'new_order') {
           setOrders(prev => {
@@ -327,6 +356,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       wsService.onMessage(handleWebSocketMessage);
 
       return () => {
+        if (pollTimer !== undefined) window.clearInterval(pollTimer);
         wsService.removeMessageHandler(handleWebSocketMessage);
         wsService.disconnect();
       };

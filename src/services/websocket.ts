@@ -13,6 +13,32 @@ class WebSocketService {
   private messageHandlers: ((message: WebSocketMessage) => void)[] = [];
   private vendorId: string | null = null;
 
+  // Resolve the WebSocket endpoint for the current environment.
+  // Returns null when real-time WS is unavailable (e.g. Vercel serverless,
+  // which cannot hold WebSocket connections) so callers can fall back to polling.
+  private resolveWsUrl(): string | null {
+    const explicit = import.meta.env.VITE_WS_URL;
+    if (explicit) return explicit;
+
+    const apiUrl = import.meta.env.VITE_API_URL;
+    if (apiUrl && /^https?:\/\//.test(apiUrl)) {
+      return apiUrl.replace(/^http/, 'ws').replace(/\/api\/?$/, '') + '/ws';
+    }
+
+    // Local dev: frontend (Vite) on localhost, Express backend on :5000
+    const host = window.location.hostname;
+    if (host === 'localhost' || host === '127.0.0.1') {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      return `${protocol}//${host}:5000/ws`;
+    }
+
+    return null;
+  }
+
+  isSupported(): boolean {
+    return this.resolveWsUrl() !== null;
+  }
+
   connect(vendorId: string) {
     if (this.ws?.readyState === WebSocket.OPEN && this.vendorId === vendorId) {
       return; // Already connected to the correct vendor
@@ -21,10 +47,11 @@ class WebSocketService {
     this.vendorId = vendorId;
     this.disconnect();
 
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const host = `${window.location.hostname}:5000`;
-
-    const wsUrl = `${protocol}//${host}/ws`;
+    const wsUrl = this.resolveWsUrl();
+    if (!wsUrl) {
+      console.warn('🔌 [WebSocket] Real-time updates unavailable in this environment (polling fallback active)');
+      return;
+    }
 
     console.log(`🔌 [WebSocket] Connecting to ${wsUrl}`);
 
