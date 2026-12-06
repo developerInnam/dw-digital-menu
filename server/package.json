@@ -2,8 +2,7 @@
   "name": "digital-menu-backend",
   "version": "1.0.0",
   "scripts": {
-    "dev": "tsx watch server.ts",
-    "build": "tsc"
+    "dev": "tsx watch server.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
