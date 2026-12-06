@@ -17,6 +17,22 @@ import {
 export const CustomersTab: React.FC = () => {
   const { customers, activeVendor } = useApp();
 
+  // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCustomerForWhatsApp, setSelectedCustomerForWhatsApp] = useState<Customer | null>(null);
+  const [whatsappMessage, setWhatsappMessage] = useState(
+    `Hello! Enjoy 20% OFF your next dine-in visit at ${activeVendor?.name || 'our restaurant'}. Use code WEEKEND20 when scanning table QR!`
+  );
+  const [sentNotice, setSentNotice] = useState(false);
+
+  // Sync whatsapp message when activeVendor changes
+  React.useEffect(() => {
+    if (activeVendor) {
+      setWhatsappMessage(`Hello! Enjoy 20% OFF your next dine-in visit at ${activeVendor.name}. Use code WEEKEND20 when scanning table QR!`);
+    }
+  }, [activeVendor]);
+
+  // Early return after all hooks are called
   if (!activeVendor) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -26,13 +42,6 @@ export const CustomersTab: React.FC = () => {
       </div>
     );
   }
-
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCustomerForWhatsApp, setSelectedCustomerForWhatsApp] = useState<Customer | null>(null);
-  const [whatsappMessage, setWhatsappMessage] = useState(
-    `Hello! Enjoy 20% OFF your next dine-in visit at ${activeVendor.name}. Use code WEEKEND20 when scanning table QR!`
-  );
-  const [sentNotice, setSentNotice] = useState(false);
 
   const filteredCustomers = customers.filter(c => {
     if (searchQuery.trim()) {

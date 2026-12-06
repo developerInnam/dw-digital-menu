@@ -16,6 +16,7 @@ import {
 export const CouponsTab: React.FC = () => {
   const { coupons, activeVendor, addCoupon, toggleCouponActive, updateVendorDetails } = useApp();
 
+  // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
   const [isAddCouponOpen, setIsAddCouponOpen] = useState(false);
   const [code, setCode] = useState('');
   const [discountType, setDiscountType] = useState<CouponType>('percentage');
@@ -40,6 +41,7 @@ export const CouponsTab: React.FC = () => {
     }
   }, [activeVendor]);
 
+  // Early return after all hooks are called
   if (!activeVendor) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">

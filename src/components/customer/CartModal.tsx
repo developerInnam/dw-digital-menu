@@ -44,8 +44,7 @@ export const CartModal: React.FC = () => {
     setActiveTrackingOrderId
   } = useApp();
 
-  if (!activeVendor) return null;
-
+  // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
   const t = translations[language];
 
   const [couponInput, setCouponInput] = useState('');
@@ -58,6 +57,14 @@ export const CartModal: React.FC = () => {
   const [diningType, setDiningType] = useState<'dine_in' | 'takeaway' | 'delivery'>('dine_in');
   const [tableNumber, setTableNumber] = useState(activeTableNumber);
   const [deliveryAddress, setDeliveryAddress] = useState('');
+
+  // Sync tableNumber when activeTableNumber changes
+  useEffect(() => {
+    setTableNumber(activeTableNumber);
+  }, [activeTableNumber]);
+
+  // Early return after all hooks are called
+  if (!activeVendor) return null;
   const [orderNotes, setOrderNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'upi' | 'card'>('upi');
   const [isSubmitting, setIsSubmitting] = useState(false);

@@ -20,6 +20,12 @@ import {
 export const OrdersTab: React.FC = () => {
   const { orders, updateOrderStatus, activeVendor } = useApp();
 
+  // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
+  const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [printingOrder, setPrintingOrder] = useState<Order | null>(null);
+
+  // Early return after all hooks are called
   if (!activeVendor) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -29,10 +35,6 @@ export const OrdersTab: React.FC = () => {
       </div>
     );
   }
-
-  const [filterStatus, setFilterStatus] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [printingOrder, setPrintingOrder] = useState<Order | null>(null);
 
   const filteredOrders = orders.filter(order => {
     if (filterStatus !== 'all' && order.orderStatus !== filterStatus) return false;

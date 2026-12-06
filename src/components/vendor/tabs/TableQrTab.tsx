@@ -16,16 +16,7 @@ import {
 export const TableQrTab: React.FC = () => {
   const { tables, activeVendor, addTable, deleteTable } = useApp();
 
-  if (!activeVendor) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <p className="text-slate-600">Loading vendor data...</p>
-        </div>
-      </div>
-    );
-  }
-
+  // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
   const [selectedTableNumber, setSelectedTableNumber] = useState<string>(
     tables[0]?.tableNumber || '1'
   );
@@ -35,6 +26,17 @@ export const TableQrTab: React.FC = () => {
   const [customBaseUrl, setCustomBaseUrl] = useState('');
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  // Early return after all hooks are called
+  if (!activeVendor) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <p className="text-slate-600">Loading vendor data...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Generate target URL for this table
   // Use custom base URL if provided, otherwise fall back to current origin

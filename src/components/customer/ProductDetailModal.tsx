@@ -24,8 +24,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const { activeVendor, language } = useApp();
   const t = translations[language];
 
-  if (!activeVendor) return null;
-
+  // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
   const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(
     product?.variants && product.variants.length > 0 ? product.variants[0].id : undefined
   );
@@ -34,6 +33,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [quantity, setQuantity] = useState<number>(1);
   const [isFavorite, setIsFavorite] = useState(false);
 
+  // Early return after all hooks are called
+  if (!activeVendor) return null;
   if (!product) return null;
 
   const currentVariant = product.variants?.find(v => v.id === selectedVariantId);

@@ -26,13 +26,15 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ orderId,
   const { orders, activeVendor, language, addOrderReview } = useApp();
   const t = translations[language];
 
-  if (!activeVendor) return null;
-
+  // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
   const order = orders.find(o => o.id === orderId) || orders[0];
 
   const [rating, setRating] = useState<number>(order?.review?.rating || 5);
   const [comment, setComment] = useState<string>(order?.review?.comment || '');
   const [isReviewSubmitted, setIsReviewSubmitted] = useState<boolean>(!!order?.review);
+
+  // Early return after all hooks are called
+  if (!activeVendor) return null;
 
   // Trigger celebratory confetti on mount if recently placed
   useEffect(() => {

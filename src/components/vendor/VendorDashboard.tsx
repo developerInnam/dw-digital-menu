@@ -90,6 +90,17 @@ export const VendorDashboard: React.FC<VendorDashboardProps> = ({ initialTab = '
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vendorSlug, vendors, isLoading]);
 
+  // Synchronize when initialTab changes (e.g. clicking KDS or Vendor Dashboard in navbar)
+  React.useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
+
+  // Shared modals state - MUST be before any early returns
+  const [isAddItemModalOpen, setIsAddItemModalOpen] = useState(false);
+  const [isAddCategoryModalOpen, setIsAddCategoryModalOpen] = useState(false);
+
   // Show loading state while vendor is being fetched
   if (isLoading || isLoadingVendor || !activeVendor) {
     return (
@@ -101,17 +112,6 @@ export const VendorDashboard: React.FC<VendorDashboardProps> = ({ initialTab = '
       </div>
     );
   }
-
-  // Synchronize when initialTab changes (e.g. clicking KDS or Vendor Dashboard in navbar)
-  React.useEffect(() => {
-    if (initialTab) {
-      setActiveTab(initialTab);
-    }
-  }, [initialTab]);
-
-  // Shared modals state
-  const [isAddItemModalOpen, setIsAddItemModalOpen] = useState(false);
-  const [isAddCategoryModalOpen, setIsAddCategoryModalOpen] = useState(false);
 
   const pendingOrdersCount = orders.filter(
     o => o.orderStatus === 'received' || o.orderStatus === 'preparing'

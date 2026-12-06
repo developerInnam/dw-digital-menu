@@ -36,16 +36,7 @@ export const MenuManagementTab: React.FC<MenuManagementTabProps> = ({
     updateProductStock
   } = useApp();
 
-  if (!activeVendor) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <p className="text-slate-600">Loading vendor data...</p>
-        </div>
-      </div>
-    );
-  }
-
+  // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCat, setSelectedCat] = useState('all');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -58,6 +49,24 @@ export const MenuManagementTab: React.FC<MenuManagementTabProps> = ({
   const [imageUrl, setImageUrl] = useState(
     'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&auto=format&fit=crop&q=80'
   );
+
+  // Sync categoryId when categories change
+  React.useEffect(() => {
+    if (categories.length > 0 && !categoryId) {
+      setCategoryId(categories[0].id);
+    }
+  }, [categories, categoryId]);
+
+  // Early return after all hooks are called
+  if (!activeVendor) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <p className="text-slate-600">Loading vendor data...</p>
+        </div>
+      </div>
+    );
+  }
   const [vegType, setVegType] = useState<VegType>('veg');
   const [spicyLevel, setSpicyLevel] = useState(1);
   const [prepTimeMinutes, setPrepTimeMinutes] = useState(15);

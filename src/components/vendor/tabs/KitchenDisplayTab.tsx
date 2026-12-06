@@ -14,16 +14,7 @@ import {
 export const KitchenDisplayTab: React.FC = () => {
   const { orders, updateOrderStatus, activeVendor } = useApp();
 
-  if (!activeVendor) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <p className="text-slate-600">Loading vendor data...</p>
-        </div>
-      </div>
-    );
-  }
-
+  // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
   // Elapsed timer tick state for live time computation
   const [, setTick] = useState(0);
 
@@ -33,6 +24,17 @@ export const KitchenDisplayTab: React.FC = () => {
     }, 5000);
     return () => clearInterval(timer);
   }, []);
+
+  // Early return after all hooks are called
+  if (!activeVendor) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <p className="text-slate-600">Loading vendor data...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Filter only active orders needing kitchen attention: 'received' and 'preparing'
   const kitchenOrders = orders.filter(

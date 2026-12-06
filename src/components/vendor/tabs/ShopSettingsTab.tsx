@@ -17,6 +17,48 @@ import {
 export const ShopSettingsTab: React.FC = () => {
   const { activeVendor, updateVendorDetails } = useApp();
 
+  // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
+  // Initialize with safe defaults in case activeVendor is null
+  const [name, setName] = useState(activeVendor?.name || '');
+  const [tagline, setTagline] = useState(activeVendor?.tagline || '');
+  const [logo, setLogo] = useState(activeVendor?.logo || '');
+  const [banner, setBanner] = useState(activeVendor?.banner || '');
+  const [address, setAddress] = useState(activeVendor?.address || '');
+  const [phone, setPhone] = useState(activeVendor?.phone || '');
+  const [whatsapp, setWhatsapp] = useState(activeVendor?.whatsapp || '');
+  const [openingTime, setOpeningTime] = useState(activeVendor?.openingTime || '09:00');
+  const [closingTime, setClosingTime] = useState(activeVendor?.closingTime || '22:00');
+  const [googleMapUrl, setGoogleMapUrl] = useState(activeVendor?.googleMapUrl || '');
+  const [instagram, setInstagram] = useState(activeVendor?.socialLinks?.instagram || '');
+  const [facebook, setFacebook] = useState(activeVendor?.socialLinks?.facebook || '');
+  const [gstNumber, setGstNumber] = useState(activeVendor?.gstNumber || '');
+  const [taxPercent, setTaxPercent] = useState(activeVendor?.taxPercent || 0);
+  const [currency, setCurrency] = useState(activeVendor?.currency || '$');
+
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  // Sync state when activeVendor changes
+  React.useEffect(() => {
+    if (activeVendor) {
+      setName(activeVendor.name);
+      setTagline(activeVendor.tagline);
+      setLogo(activeVendor.logo);
+      setBanner(activeVendor.banner);
+      setAddress(activeVendor.address);
+      setPhone(activeVendor.phone);
+      setWhatsapp(activeVendor.whatsapp);
+      setOpeningTime(activeVendor.openingTime);
+      setClosingTime(activeVendor.closingTime);
+      setGoogleMapUrl(activeVendor.googleMapUrl);
+      setInstagram(activeVendor.socialLinks?.instagram || '');
+      setFacebook(activeVendor.socialLinks?.facebook || '');
+      setGstNumber(activeVendor.gstNumber);
+      setTaxPercent(activeVendor.taxPercent || 0);
+      setCurrency(activeVendor.currency);
+    }
+  }, [activeVendor]);
+
+  // Early return after all hooks are called
   if (!activeVendor) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -26,24 +68,6 @@ export const ShopSettingsTab: React.FC = () => {
       </div>
     );
   }
-
-  const [name, setName] = useState(activeVendor.name);
-  const [tagline, setTagline] = useState(activeVendor.tagline);
-  const [logo, setLogo] = useState(activeVendor.logo);
-  const [banner, setBanner] = useState(activeVendor.banner);
-  const [address, setAddress] = useState(activeVendor.address);
-  const [phone, setPhone] = useState(activeVendor.phone);
-  const [whatsapp, setWhatsapp] = useState(activeVendor.whatsapp);
-  const [openingTime, setOpeningTime] = useState(activeVendor.openingTime);
-  const [closingTime, setClosingTime] = useState(activeVendor.closingTime);
-  const [googleMapUrl, setGoogleMapUrl] = useState(activeVendor.googleMapUrl);
-  const [instagram, setInstagram] = useState(activeVendor.socialLinks?.instagram || '');
-  const [facebook, setFacebook] = useState(activeVendor.socialLinks?.facebook || '');
-  const [gstNumber, setGstNumber] = useState(activeVendor.gstNumber);
-  const [taxPercent, setTaxPercent] = useState(activeVendor.taxPercent || 0);
-  const [currency, setCurrency] = useState(activeVendor.currency);
-
-  const [savedNotice, setSavedNotice] = useState(false);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
