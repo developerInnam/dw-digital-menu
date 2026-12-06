@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
+import { api } from '../../services/api';
 import { OverviewAnalyticsTab } from './tabs/OverviewAnalyticsTab';
 import { OrdersTab } from './tabs/OrdersTab';
 import { MenuManagementTab } from './tabs/MenuManagementTab';
@@ -36,19 +37,50 @@ export const VendorDashboard: React.FC<VendorDashboardProps> = ({ initialTab = '
   const { logout } = useAuth();
 
   const [activeTab, setActiveTab] = useState<string>(initialTab);
+  const [isLoadingVendor, setIsLoadingVendor] = useState(true);
 
   // Set vendor based on URL slug
   useEffect(() => {
-    if (vendorSlug) {
+    const setVendorFromSlug = async () => {
+      if (!vendorSlug) return;
+
+      setIsLoadingVendor(true);
+
+      // First try to find in already loaded vendors
       const vendor = vendors.find(v => v.slug === vendorSlug);
       if (vendor) {
         setActiveVendor(vendor.id);
-      } else {
-        // Vendor not found, redirect to landing
+        setIsLoadingVendor(false);
+        return;
+      }
+
+      // If not found in vendors array, fetch directly from API
+      try {
+        const fetchedVendor = await api.getVendorBySlug(vendorSlug);
+        setActiveVendor(fetchedVendor.id);
+        setIsLoadingVendor(false);
+      } catch (err) {
+        console.error('Failed to fetch vendor by slug:', err);
+        setIsLoadingVendor(false);
+        // Vendor not found - redirect to home
         navigate('/');
       }
-    }
+    };
+
+    setVendorFromSlug();
   }, [vendorSlug, vendors, setActiveVendor, navigate]);
+
+  // Show loading state while vendor is being fetched
+  if (isLoadingVendor || !activeVendor) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-600 mx-auto"></div>
+          <p className="mt-4 text-slate-600">Loading vendor data...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Synchronize when initialTab changes (e.g. clicking KDS or Vendor Dashboard in navbar)
   React.useEffect(() => {

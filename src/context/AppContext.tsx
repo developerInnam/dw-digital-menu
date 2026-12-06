@@ -153,9 +153,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isLoading, setIsLoading] = useState(true);
 
   // Load from localStorage on client-side only (after mount)
-  // Only load user-specific data (cart, activeVendorId), not vendor-specific data
+  // Load vendors (shared data) and user-specific data (cart, activeVendorId)
+  // Vendor-specific data (products, categories, orders) is fetched fresh from API
   useEffect(() => {
     try {
+      const savedVendors = localStorage.getItem('dinesmart_vendors');
+      if (savedVendors) setVendors(JSON.parse(savedVendors));
+
       const savedActiveVendorId = localStorage.getItem('dinesmart_activeVendorId');
       if (savedActiveVendorId) setActiveVendorId(savedActiveVendorId);
 
@@ -167,7 +171,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   // Sync to local storage as secondary cache
-  // Only sync user-specific data (cart, activeVendorId), not vendor-specific data
+  // Sync vendors (shared data) and user-specific data (cart, activeVendorId)
+  // Vendor-specific data (products, categories, orders) is NOT cached in localStorage
+  useEffect(() => {
+    localStorage.setItem('dinesmart_vendors', JSON.stringify(vendors));
+  }, [vendors]);
+
   useEffect(() => {
     localStorage.setItem('dinesmart_activeVendorId', activeVendorId);
   }, [activeVendorId]);

@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import { AuthProvider } from './context/AuthContext';
 import { LandingPage } from './pages/LandingPage';
+import { HomeRedirect } from './pages/HomeRedirect';
 import { Login } from './components/auth/Login';
 import { AdminPanel } from './components/admin/AdminPanel';
 import { VendorRegistrationView } from './components/vendor/VendorRegistrationView';
@@ -25,7 +26,7 @@ export const router = createBrowserRouter([
     children: [
       {
         path: '/',
-        element: <Login />,
+        element: <HomeRedirect />,
       },
       {
         path: '/login',
