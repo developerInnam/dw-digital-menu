@@ -114,9 +114,6 @@ wss.on('connection', (ws: WebSocket) => {
   });
 });
 
-// For Vercel deployment - export the app
-export default app;
-
 // For local development - only start server if not in Vercel production
 if (process.env.NODE_ENV !== 'production') {
   const PORT = Number(process.env.PORT) || 5000;
