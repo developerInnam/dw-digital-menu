@@ -153,71 +153,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isLoading, setIsLoading] = useState(true);
 
   // Load from localStorage on client-side only (after mount)
+  // Only load user-specific data (cart, activeVendorId), not vendor-specific data
   useEffect(() => {
     try {
-      const savedVendors = localStorage.getItem('dinesmart_vendors');
-      if (savedVendors) setVendors(JSON.parse(savedVendors));
-
       const savedActiveVendorId = localStorage.getItem('dinesmart_activeVendorId');
       if (savedActiveVendorId) setActiveVendorId(savedActiveVendorId);
 
-      const savedCategories = localStorage.getItem('dinesmart_categories');
-      if (savedCategories) setCategories(JSON.parse(savedCategories));
-
-      const savedProducts = localStorage.getItem('dinesmart_products');
-      if (savedProducts) setProducts(JSON.parse(savedProducts));
-
       const savedCart = localStorage.getItem('dinesmart_cart');
       if (savedCart) setCart(JSON.parse(savedCart));
-
-      const savedOrders = localStorage.getItem('dinesmart_orders');
-      if (savedOrders) setOrders(JSON.parse(savedOrders));
-
-      const savedTables = localStorage.getItem('dinesmart_tables');
-      if (savedTables) setTables(JSON.parse(savedTables));
-
-      const savedCoupons = localStorage.getItem('dinesmart_coupons');
-      if (savedCoupons) setCoupons(JSON.parse(savedCoupons));
-
-      const savedCustomers = localStorage.getItem('dinesmart_customers');
-      if (savedCustomers) setCustomers(JSON.parse(savedCustomers));
     } catch (err) {
       console.warn('Error loading from localStorage:', err);
     }
   }, []);
 
   // Sync to local storage as secondary cache
+  // Only sync user-specific data (cart, activeVendorId), not vendor-specific data
   useEffect(() => {
-    localStorage.setItem('dinesmart_vendors', JSON.stringify(vendors));
-  }, [vendors]);
-
-  useEffect(() => {
-    localStorage.setItem('dinesmart_categories', JSON.stringify(categories));
-  }, [categories]);
-
-  useEffect(() => {
-    localStorage.setItem('dinesmart_products', JSON.stringify(products));
-  }, [products]);
+    localStorage.setItem('dinesmart_activeVendorId', activeVendorId);
+  }, [activeVendorId]);
 
   useEffect(() => {
     localStorage.setItem('dinesmart_cart', JSON.stringify(cart));
   }, [cart]);
-
-  useEffect(() => {
-    localStorage.setItem('dinesmart_orders', JSON.stringify(orders));
-  }, [orders]);
-
-  useEffect(() => {
-    localStorage.setItem('dinesmart_tables', JSON.stringify(tables));
-  }, [tables]);
-
-  useEffect(() => {
-    localStorage.setItem('dinesmart_coupons', JSON.stringify(coupons));
-  }, [coupons]);
-
-  useEffect(() => {
-    localStorage.setItem('dinesmart_customers', JSON.stringify(customers));
-  }, [customers]);
 
   const activeVendor = vendors.find(v => v.id === activeVendorId) || null;
 
@@ -274,13 +231,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setActiveVendorId(fetchedVendors.value[0].id);
         }
       }
-      if (fetchedCats.status === 'fulfilled' && fetchedCats.value?.length > 0) setCategories(fetchedCats.value);
-      if (fetchedProds.status === 'fulfilled' && fetchedProds.value?.length > 0) setProducts(fetchedProds.value);
-      if (fetchedOrds.status === 'fulfilled' && fetchedOrds.value?.length > 0) setOrders(fetchedOrds.value);
-      if (fetchedTbls.status === 'fulfilled' && fetchedTbls.value?.length > 0) setTables(fetchedTbls.value);
-      if (fetchedCpns.status === 'fulfilled' && fetchedCpns.value?.length > 0) setCoupons(fetchedCpns.value);
-      if (fetchedCusts.status === 'fulfilled' && fetchedCusts.value?.length > 0) setCustomers(fetchedCusts.value);
-      if (fetchedPlans.status === 'fulfilled' && fetchedPlans.value?.length > 0) setSubscriptionPlansState(fetchedPlans.value);
+      if (fetchedCats.status === 'fulfilled') setCategories(fetchedCats.value || []);
+      if (fetchedProds.status === 'fulfilled') setProducts(fetchedProds.value || []);
+      if (fetchedOrds.status === 'fulfilled') setOrders(fetchedOrds.value || []);
+      if (fetchedTbls.status === 'fulfilled') setTables(fetchedTbls.value || []);
+      if (fetchedCpns.status === 'fulfilled') setCoupons(fetchedCpns.value || []);
+      if (fetchedCusts.status === 'fulfilled') setCustomers(fetchedCusts.value || []);
+      if (fetchedPlans.status === 'fulfilled') setSubscriptionPlansState(fetchedPlans.value || []);
     } catch (err) {
       console.warn('Initial server sync warning:', err);
     } finally {
@@ -288,10 +245,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [activeVendorId]);
 
-  // Fetch initial data on boot
+  // Fetch initial data on boot (only once on mount)
   useEffect(() => {
     loadInitialData();
-  }, [loadInitialData]);
+  }, []);
+
+  // Reload vendor-specific data when active vendor changes
+  useEffect(() => {
+    if (activeVendorId) {
+      const loadVendorData = async () => {
+        try {
+          const [fetchedCats, fetchedProds, fetchedOrds, fetchedTbls, fetchedCpns, fetchedCusts] =
+            await Promise.allSettled([
+              api.getCategories(activeVendorId),
+              api.getProducts({ vendorId: activeVendorId }),
+              api.getOrders({ vendorId: activeVendorId }),
+              api.getTables(activeVendorId),
+              api.getCoupons(activeVendorId),
+              api.getCustomers(activeVendorId)
+            ]);
+
+          if (fetchedCats.status === 'fulfilled') setCategories(fetchedCats.value || []);
+          if (fetchedProds.status === 'fulfilled') setProducts(fetchedProds.value || []);
+          if (fetchedOrds.status === 'fulfilled') setOrders(fetchedOrds.value || []);
+          if (fetchedTbls.status === 'fulfilled') setTables(fetchedTbls.value || []);
+          if (fetchedCpns.status === 'fulfilled') setCoupons(fetchedCpns.value || []);
+          if (fetchedCusts.status === 'fulfilled') setCustomers(fetchedCusts.value || []);
+        } catch (err) {
+          console.warn('Error loading vendor data:', err);
+        }
+      };
+      loadVendorData();
+    }
+  }, [activeVendorId]);
 
   // WebSocket connection for real-time order updates
   useEffect(() => {

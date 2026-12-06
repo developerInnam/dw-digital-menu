@@ -47,8 +47,7 @@ export const CustomerView: React.FC = () => {
     setIsTableModalOpen,
     isCartOpen,
     setIsCartOpen,
-    isLoading,
-    refreshDbStatus
+    isLoading
   } = useApp();
 
   // Set vendor based on URL slug
@@ -86,13 +85,6 @@ export const CustomerView: React.FC = () => {
       setActiveTableNumber(tableParam);
     }
   }, [searchParams, setActiveTableNumber]);
-
-  // Refresh data when vendor changes to ensure vendor-specific data
-  useEffect(() => {
-    if (activeVendor) {
-      refreshDbStatus();
-    }
-  }, [activeVendor, refreshDbStatus]);
 
   const t = translations[language];
 
