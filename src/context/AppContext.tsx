@@ -219,7 +219,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('dinesmart_customers', JSON.stringify(customers));
   }, [customers]);
 
-  const activeVendor = vendors.find(v => v.id === activeVendorId) || vendors[0] || null;
+  const activeVendor = vendors.find(v => v.id === activeVendorId) || null;
 
   // Ensure activeVendor has all required properties with safe defaults
   const safeActiveVendor = activeVendor ? {

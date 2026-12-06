@@ -7,6 +7,7 @@ import { ProductDetailModal } from './ProductDetailModal';
 import { OrderTrackingModal } from './OrderTrackingModal';
 import { CartModal } from './CartModal';
 import { TableSelectionModal } from '../common/TableSelectionModal';
+import { api } from '../../services/api';
 import {
   Search,
   Star,
@@ -46,20 +47,36 @@ export const CustomerView: React.FC = () => {
     setIsTableModalOpen,
     isCartOpen,
     setIsCartOpen,
-    isLoading
+    isLoading,
+    refreshDbStatus
   } = useApp();
 
   // Set vendor based on URL slug
   useEffect(() => {
-    if (vendorSlug && vendors.length > 0) {
-      const vendor = vendors.find(v => v.slug === vendorSlug);
-      if (vendor) {
+    const setVendorFromSlug = async () => {
+      if (!vendorSlug) return;
+
+      // First try to find in already loaded vendors
+      if (vendors.length > 0) {
+        const vendor = vendors.find(v => v.slug === vendorSlug);
+        if (vendor) {
+          setActiveVendor(vendor.id);
+          return;
+        }
+      }
+
+      // If not found in vendors array, fetch directly from API
+      try {
+        const vendor = await api.getVendorBySlug(vendorSlug);
         setActiveVendor(vendor.id);
-      } else {
-        // Vendor not found - redirect only after vendors are loaded
+      } catch (err) {
+        console.error('Failed to fetch vendor by slug:', err);
+        // Vendor not found - redirect
         navigate('/');
       }
-    }
+    };
+
+    setVendorFromSlug();
   }, [vendorSlug, vendors, setActiveVendor, navigate]);
 
   // Set table number from URL query parameter
@@ -69,6 +86,13 @@ export const CustomerView: React.FC = () => {
       setActiveTableNumber(tableParam);
     }
   }, [searchParams, setActiveTableNumber]);
+
+  // Refresh data when vendor changes to ensure vendor-specific data
+  useEffect(() => {
+    if (activeVendor) {
+      refreshDbStatus();
+    }
+  }, [activeVendor, refreshDbStatus]);
 
   const t = translations[language];
 

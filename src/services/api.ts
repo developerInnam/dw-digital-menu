@@ -86,6 +86,11 @@ export const api = {
     return handleResponse<Vendor>(res);
   },
 
+  async getVendorBySlug(slug: string): Promise<Vendor> {
+    const res = await fetch(`${API_BASE}/vendors/by-slug/${encodeURIComponent(slug)}`);
+    return handleResponse<Vendor>(res);
+  },
+
   async createVendor(vendor: Partial<Vendor>): Promise<Vendor> {
     const res = await fetch(`${API_BASE}/vendors`, {
       method: 'POST',
