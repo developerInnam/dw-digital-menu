@@ -48,8 +48,8 @@ initDatabase().catch(err => {
   console.warn('Database initialization warning:', err);
 });
 
-// Mount API routes
-app.use('/api', apiRoutes);
+// Mount API routes directly (Vercel already mounts at /api)
+app.use(apiRoutes);
 
 // Health check endpoint
 app.get('/health', (req, res) => {
