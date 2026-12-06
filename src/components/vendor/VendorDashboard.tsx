@@ -33,7 +33,7 @@ interface VendorDashboardProps {
 export const VendorDashboard: React.FC<VendorDashboardProps> = ({ initialTab = 'overview' }) => {
   const { vendorSlug } = useParams<{ vendorSlug: string }>();
   const navigate = useNavigate();
-  const { vendors, activeVendor, setActiveVendor, orders } = useApp();
+  const { vendors, activeVendor, setActiveVendor, orders, isLoading } = useApp();
   const { logout } = useAuth();
 
   const [activeTab, setActiveTab] = useState<string>(initialTab);
@@ -41,20 +41,26 @@ export const VendorDashboard: React.FC<VendorDashboardProps> = ({ initialTab = '
 
   // Set vendor based on URL slug
   useEffect(() => {
-    const setVendorFromSlug = async () => {
-      if (!vendorSlug) return;
+    if (!vendorSlug) {
+      setIsLoadingVendor(false);
+      return;
+    }
 
-      setIsLoadingVendor(true);
+    // Wait for initial data to load
+    if (isLoading) {
+      return;
+    }
 
-      // First try to find in already loaded vendors
-      const vendor = vendors.find(v => v.slug === vendorSlug);
-      if (vendor) {
-        setActiveVendor(vendor.id);
-        setIsLoadingVendor(false);
-        return;
-      }
+    // First try to find in already loaded vendors
+    const vendor = vendors.find(v => v.slug === vendorSlug);
+    if (vendor) {
+      setActiveVendor(vendor.id);
+      setIsLoadingVendor(false);
+      return;
+    }
 
-      // If not found in vendors array, fetch directly from API
+    // If not found in vendors array, fetch directly from API
+    const fetchVendor = async () => {
       try {
         const fetchedVendor = await api.getVendorBySlug(vendorSlug);
         setActiveVendor(fetchedVendor.id);
@@ -67,11 +73,12 @@ export const VendorDashboard: React.FC<VendorDashboardProps> = ({ initialTab = '
       }
     };
 
-    setVendorFromSlug();
-  }, [vendorSlug, vendors, setActiveVendor, navigate]);
+    fetchVendor();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vendorSlug, vendors, isLoading]);
 
   // Show loading state while vendor is being fetched
-  if (isLoadingVendor || !activeVendor) {
+  if (isLoading || isLoadingVendor || !activeVendor) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="text-center">
