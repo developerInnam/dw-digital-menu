@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
@@ -38,42 +38,55 @@ export const VendorDashboard: React.FC<VendorDashboardProps> = ({ initialTab = '
 
   const [activeTab, setActiveTab] = useState<string>(initialTab);
   const [isLoadingVendor, setIsLoadingVendor] = useState(true);
+  const isMounted = useRef(true);
 
   // Set vendor based on URL slug
   useEffect(() => {
-    if (!vendorSlug) {
-      setIsLoadingVendor(false);
-      return;
-    }
+    isMounted.current = true;
 
-    // Wait for initial data to load
-    if (isLoading) {
-      return;
-    }
+    const setVendorFromSlug = async () => {
+      if (!vendorSlug) {
+        if (isMounted.current) setIsLoadingVendor(false);
+        return;
+      }
 
-    // First try to find in already loaded vendors
-    const vendor = vendors.find(v => v.slug === vendorSlug);
-    if (vendor) {
-      setActiveVendor(vendor.id);
-      setIsLoadingVendor(false);
-      return;
-    }
+      // Wait for initial data to load
+      if (isLoading) {
+        return;
+      }
 
-    // If not found in vendors array, fetch directly from API
-    const fetchVendor = async () => {
+      // First try to find in already loaded vendors
+      const vendor = vendors.find(v => v.slug === vendorSlug);
+      if (vendor) {
+        if (isMounted.current) {
+          setActiveVendor(vendor.id);
+          setIsLoadingVendor(false);
+        }
+        return;
+      }
+
+      // If not found in vendors array, fetch directly from API
       try {
         const fetchedVendor = await api.getVendorBySlug(vendorSlug);
-        setActiveVendor(fetchedVendor.id);
-        setIsLoadingVendor(false);
+        if (isMounted.current) {
+          setActiveVendor(fetchedVendor.id);
+          setIsLoadingVendor(false);
+        }
       } catch (err) {
         console.error('Failed to fetch vendor by slug:', err);
-        setIsLoadingVendor(false);
-        // Vendor not found - redirect to home
-        navigate('/');
+        if (isMounted.current) {
+          setIsLoadingVendor(false);
+          // Vendor not found - redirect to home
+          navigate('/');
+        }
       }
     };
 
-    fetchVendor();
+    setVendorFromSlug();
+
+    return () => {
+      isMounted.current = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vendorSlug, vendors, isLoading]);
 

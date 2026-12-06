@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import { AuthProvider } from './context/AuthContext';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { LandingPage } from './pages/LandingPage';
 import { HomeRedirect } from './pages/HomeRedirect';
 import { Login } from './components/auth/Login';
@@ -11,11 +12,13 @@ import { CustomerView } from './components/customer/CustomerView';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 
 const AppLayout = () => (
-  <AuthProvider>
-    <AppProvider>
-      <Outlet />
-    </AppProvider>
-  </AuthProvider>
+  <ErrorBoundary>
+    <AuthProvider>
+      <AppProvider>
+        <Outlet />
+      </AppProvider>
+    </AuthProvider>
+  </ErrorBoundary>
 );
 
 import { Outlet } from 'react-router-dom';
