@@ -101,8 +101,8 @@ export async function initDatabase(): Promise<void> {
     mongoose.set('strictQuery', false);
 
     await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 3000,
-      connectTimeoutMS: 3000,
+      serverSelectionTimeoutMS: 15000,
+      connectTimeoutMS: 15000,
     });
 
     isMongoConnected = true;
