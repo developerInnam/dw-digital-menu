@@ -48,7 +48,9 @@ initDatabase().catch(err => {
   console.warn('Database initialization warning:', err);
 });
 
-// Mount API routes directly (Vercel already mounts at /api)
+// Mount API routes. Vercel may invoke this function with or without the
+// "/api" prefix depending on routing, so mount the router at both.
+app.use('/api', apiRoutes);
 app.use(apiRoutes);
 
 // Health check endpoint
