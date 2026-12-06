@@ -45,13 +45,15 @@ export const CustomerView: React.FC = () => {
     orders,
     setIsTableModalOpen,
     isCartOpen,
-    setIsCartOpen
+    setIsCartOpen,
+    isLoading
   } = useApp();
 
   if (!activeVendor) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600 mx-auto mb-3"></div>
           <p className="text-slate-600">Loading vendor data...</p>
         </div>
       </div>
@@ -60,13 +62,12 @@ export const CustomerView: React.FC = () => {
 
   // Set vendor based on URL slug
   useEffect(() => {
-    if (vendorSlug) {
+    if (vendorSlug && vendors.length > 0) {
       const vendor = vendors.find(v => v.slug === vendorSlug);
       if (vendor) {
         setActiveVendor(vendor.id);
       } else {
-        // Vendor not found - show error and redirect
-        alert(`Restaurant "${vendorSlug}" not found. Redirecting to home page...`);
+        // Vendor not found - redirect only after vendors are loaded
         navigate('/');
       }
     }
