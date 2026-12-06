@@ -146,8 +146,8 @@ export async function seedDatabaseIfEmpty(force = false): Promise<{ seeded: bool
           ]);
         }
 
-        // If database is empty, seed with admin and demo vendor
-        const vendorsToSeed = vendorCount === 0 ? [adminUser, demoVendor] : initialVendors;
+        // If database is empty or force seeding, seed with admin and demo vendor
+        const vendorsToSeed = (vendorCount === 0 || force) ? [adminUser, demoVendor] : initialVendors;
 
         // Hash passwords before seeding
         const vendorsWithHashedPasswords = await Promise.all(
@@ -243,7 +243,44 @@ export async function seedDatabaseIfEmpty(force = false): Promise<{ seeded: bool
       memoryDb.tables = [...initialTables];
       memoryDb.coupons = [...initialCoupons];
       memoryDb.customers = [...initialCustomers];
-      
+
+      // Seed default subscription plans if empty
+      if (memoryDb.subscriptionPlans.length === 0) {
+        const defaultPlans = [
+          {
+            id: 'starter',
+            name: 'Starter',
+            price: '₹1,499/mo',
+            priceNumeric: 1499,
+            desc: 'Up to 10 tables, QR ordering, KDS, & basic analytics',
+            features: ['QR Ordering', 'Kitchen Display System', 'Basic Analytics', 'Up to 10 tables'],
+            tablesLimit: 10,
+            isActive: true
+          },
+          {
+            id: 'pro',
+            name: 'Pro (Most Popular)',
+            price: '₹2,999/mo',
+            priceNumeric: 2999,
+            desc: 'Unlimited tables, sound alerts, coupons & customer loyalty',
+            features: ['Unlimited Tables', 'Sound Alerts', 'Coupons', 'Customer Loyalty', 'Advanced Analytics'],
+            tablesLimit: -1,
+            isActive: true
+          },
+          {
+            id: 'enterprise',
+            name: 'Enterprise',
+            price: '₹5,999/mo',
+            priceNumeric: 5999,
+            desc: 'Multi-outlet chain management, custom domain & SLA',
+            features: ['Multi-outlet Management', 'Custom Domain', 'SLA Support', 'Priority Support', 'API Access'],
+            tablesLimit: -1,
+            isActive: true
+          }
+        ];
+        memoryDb.subscriptionPlans = defaultPlans;
+      }
+
       console.log(`🌱 [In-Memory] Seeded ${vendorsWithHashedPasswords.length} vendors to in-memory store.`);
       isSeeded = true;
       return { seeded: true, message: 'Reset and seeded in-memory store.' };
