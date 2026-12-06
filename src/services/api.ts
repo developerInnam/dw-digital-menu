@@ -31,7 +31,7 @@ export interface DbStatusData {
 }
 
 // Use environment variable for API URL, with fallback
-export const API_BASE = import.meta.env.VITE_API_URL || 'https://digital-menu-backend-theta.vercel.app/api';
+export const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
 function getAuthHeaders(): HeadersInit {
   const token = localStorage.getItem('authToken');

@@ -22,21 +22,12 @@ class WebSocketService {
     this.disconnect();
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const host = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-      ? 'localhost:5000'
-      : 'digital-menu-backend-theta.vercel.app';
-    
+    const host = `${window.location.hostname}:5000`;
+
     const wsUrl = `${protocol}//${host}/ws`;
-    
+
     console.log(`🔌 [WebSocket] Connecting to ${wsUrl}`);
-    
-    // On Vercel, WebSocket is not supported - use polling instead
-    if (host.includes('vercel.app')) {
-      console.warn('⚠️ [WebSocket] Vercel does not support WebSockets in serverless functions. Real-time updates disabled.');
-      this.reconnectAttempts = this.maxReconnectAttempts; // Skip reconnection attempts
-      return;
-    }
-    
+
     this.ws = new WebSocket(wsUrl);
 
     this.ws.onopen = () => {

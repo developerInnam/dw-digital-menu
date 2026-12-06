@@ -77,66 +77,105 @@ export const VendorDashboard: React.FC<VendorDashboardProps> = ({ initialTab = '
     { id: 'shop_details', label: 'Shop Details', icon: Store }
   ];
 
+  const previewButton = (
+    <button
+      onClick={() => activeVendor && navigate(`/${activeVendor.slug}`)}
+      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-orange-600 rounded-xl hover:bg-orange-50 border border-slate-200 transition-colors shrink-0"
+    >
+      <span>Preview QR Menu</span>
+      <ExternalLink className="w-3.5 h-3.5" />
+    </button>
+  );
+
+  const logoutButton = (
+    <button
+      onClick={() => {
+        logout();
+        navigate('/login');
+      }}
+      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-red-600 rounded-xl hover:bg-red-50 border border-slate-200 transition-colors shrink-0"
+    >
+      <LogOut className="w-3.5 h-3.5" />
+      <span className="hidden sm:inline">Logout</span>
+    </button>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      {/* Sub-header Navigation Bar for Vendor Tabs */}
-      <div className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-2">
-            {tabs.map(tab => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                    isActive
-                      ? 'bg-orange-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{tab.label}</span>
-                  {tab.badge && tab.badge > 0 ? (
-                    <span
-                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                        isActive ? 'bg-white text-orange-700' : 'bg-rose-600 text-white'
-                      }`}
-                    >
-                      {tab.badge}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
+    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
+      {/* Sidebar Navigation for Vendor Tabs */}
+      <aside className="bg-white border-b md:border-b-0 md:border-r border-slate-200 md:sticky md:top-0 md:h-screen md:w-64 shrink-0 flex flex-col">
+        {/* Brand / Restaurant */}
+        <div className="hidden md:flex items-center gap-3 px-5 py-5 border-b border-slate-100">
+          {activeVendor?.logo ? (
+            <img
+              src={activeVendor.logo}
+              alt={activeVendor.name}
+              className="w-10 h-10 rounded-xl object-cover border border-slate-200"
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+              <Store className="w-5 h-5" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-slate-900 truncate">{activeVendor?.name || 'Vendor Dashboard'}</p>
+            <p className="text-[11px] text-slate-500 truncate">Vendor Portal</p>
           </div>
+        </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => activeVendor && navigate(`/${activeVendor.slug}`)}
-              className="hidden md:flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-orange-600 rounded-xl hover:bg-orange-50 border border-slate-200 transition-colors shrink-0"
-            >
-              <span>Preview QR Menu</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => {
-                logout();
-                navigate('/login');
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-red-600 rounded-xl hover:bg-red-50 border border-slate-200 transition-colors shrink-0"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Logout</span>
-            </button>
-          </div>
+        {/* Nav Items */}
+        <nav className="flex md:flex-col gap-1 px-3 py-3 overflow-x-auto md:overflow-y-auto no-scrollbar flex-1">
+          {tabs.map(tab => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 md:w-full md:justify-start ${
+                  isActive
+                    ? 'bg-orange-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{tab.label}</span>
+                {tab.badge && tab.badge > 0 ? (
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                      isActive ? 'bg-white text-orange-700' : 'bg-rose-600 text-white'
+                    }`}
+                  >
+                    {tab.badge}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Sidebar footer actions (desktop) */}
+        <div className="hidden md:flex flex-col gap-2 p-4 border-t border-slate-100">
+          {previewButton}
+          {logoutButton}
+        </div>
+      </aside>
+
+      {/* Mobile top bar with actions */}
+      <div className="md:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-between gap-2">
+        <span className="text-sm font-bold text-slate-900 truncate">
+          {activeVendor?.name || 'Vendor Dashboard'}
+        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          {previewButton}
+          {logoutButton}
         </div>
       </div>
 
       {/* Tab Contents */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+      <main className="flex-1 min-w-0">
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
         {activeTab === 'overview' && (
           <OverviewAnalyticsTab
             onNavigateTab={tabId => setActiveTab(tabId)}
@@ -176,7 +215,8 @@ export const VendorDashboard: React.FC<VendorDashboardProps> = ({ initialTab = '
         {activeTab === 'customers' && <CustomersTab />}
 
         {activeTab === 'shop_details' && <ShopSettingsTab />}
-      </div>
+        </div>
+      </main>
     </div>
   );
 };

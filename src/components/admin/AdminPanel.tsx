@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
-import { api } from '../../services/api';
+import { api, API_BASE } from '../../services/api';
 import { Vendor } from '../../types';
 import { SubscriptionPlanModal } from '../common/SubscriptionPlanModal';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -63,7 +63,7 @@ export const AdminPanel: React.FC = () => {
   useEffect(() => {
     const fetchPlatformStats = async () => {
       try {
-        const response = await fetch('http://localhost:3001/admin/platform-stats');
+        const response = await fetch(`${API_BASE}/admin/platform-stats`);
         const data = await response.json();
         setPlatformStats(data);
       } catch (err) {
