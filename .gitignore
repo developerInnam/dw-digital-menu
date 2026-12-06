@@ -8,3 +8,5 @@ NUL
 .env
 .env.local
 server/.env
+
+.vercel
