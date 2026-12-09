@@ -412,9 +412,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     try {
       await api.createCategory(newCat);
+      // Reload categories from server to ensure we have the persisted data
+      const fetchedCategories = await api.getCategories(activeVendor.id);
+      setCategories(fetchedCategories);
       refreshDbStatus();
     } catch (err) {
       console.error('Error creating category:', err);
+      // Revert optimistic update on error
+      setCategories(prev => prev.filter(c => c.id !== newCat.id));
+      throw err;
     }
   };
 
@@ -449,9 +455,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     try {
       await api.createProduct(newProd);
+      // Reload products from server to ensure we have the persisted data
+      const fetchedProducts = await api.getProducts({ vendorId: activeVendor.id });
+      setProducts(fetchedProducts);
       refreshDbStatus();
     } catch (err) {
       console.error('Error adding product:', err);
+      // Revert optimistic update on error
+      setProducts(prev => prev.filter(p => p.id !== newProd.id));
+      throw err;
     }
   };
 
@@ -773,9 +785,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     try {
       await api.createTable(newTbl);
+      // Reload tables from server to ensure we have the persisted data
+      const fetchedTables = await api.getTables(activeVendor.id);
+      setTables(fetchedTables);
       refreshDbStatus();
     } catch (err) {
       console.error('Error adding table:', err);
+      // Revert optimistic update on error
+      setTables(prev => prev.filter(t => t.id !== newTbl.id));
+      throw err;
     }
   };
 
@@ -801,9 +819,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     try {
       await api.createCoupon(newC);
+      // Reload coupons from server to ensure we have the persisted data
+      const fetchedCoupons = await api.getCoupons(activeVendor.id);
+      setCoupons(fetchedCoupons);
       refreshDbStatus();
     } catch (err) {
       console.error('Error adding coupon:', err);
+      // Revert optimistic update on error
+      setCoupons(prev => prev.filter(c => c.id !== newC.id));
+      throw err;
     }
   };
 
