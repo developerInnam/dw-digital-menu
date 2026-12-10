@@ -81,54 +81,87 @@ let memoryDb = {
   subscriptionPlans: [] as SubscriptionPlan[]
 };
 
+let memoryDbPromise: Promise<typeof memoryDb> | null = null;
 let isMongoConnected = false;
 let connectionAttemptFinished = false;
 let connectionErrorMessage = '';
 let isSeeded = false;
+let initializationPromise: Promise<void> | null = null;
+
+function getMemoryDb() {
+  if (!memoryDbPromise) {
+    memoryDbPromise = initializeMemoryDb().then(data => {
+      memoryDb = data as typeof memoryDb;
+      return memoryDb;
+    });
+  }
+  return memoryDbPromise;
+}
+
+export async function ensureDatabaseReady(): Promise<void> {
+  if (!initializationPromise) {
+    initializationPromise = initDatabase().catch(async err => {
+      console.warn('Database initialization warning:', err);
+      await getMemoryDb();
+    });
+  }
+  await initializationPromise;
+}
 
 export async function initDatabase(): Promise<void> {
+  await getMemoryDb();
   const uri = process.env.MONGODB_URI || process.env.MONGO_URI || process.env.MONGODB_URL;
 
   if (!uri || uri.trim() === '') {
     connectionAttemptFinished = true;
     console.log('ℹ️ [Database] No MONGODB_URI provided in environment variables.');
-    console.log('⚡ [Database] Initializing dynamic in-memory store with Mongoose schema structures.');
+    console.log('⚡ [Database] Using in-memory store with Mongoose schema structures.');
+    return;
+  }
+
+  if (mongoose.connection.readyState === mongoose.STATES.connected) {
+    isMongoConnected = true;
+    connectionAttemptFinished = true;
     return;
   }
 
   try {
-    console.log(`⏳ [MongoDB] Connecting to MongoDB instance...`);
+    console.log('⏳ [MongoDB] Connecting to MongoDB instance...');
     mongoose.set('strictQuery', false);
 
     await mongoose.connect(uri, {
+      dbName: process.env.MONGODB_DB_NAME || 'dinesmart',
       serverSelectionTimeoutMS: 15000,
       connectTimeoutMS: 15000,
     });
 
-    isMongoConnected = true;
+    const readyState = mongoose.connection.readyState as number;
+    isMongoConnected = readyState === mongoose.STATES.connected;
     connectionAttemptFinished = true;
-    console.log('✅ [MongoDB] Successfully connected to MongoDB database!');
+    if (!isMongoConnected) throw new Error('MongoDB connection did not reach ready state');
 
-    // Seed database if empty
+    console.log('✅ [MongoDB] Successfully connected to MongoDB database!');
     await seedDatabaseIfEmpty();
   } catch (err: any) {
     isMongoConnected = false;
     connectionAttemptFinished = true;
     connectionErrorMessage = err.message || 'Connection timed out';
-    console.warn(`⚠️ [MongoDB] Could not connect to remote MongoDB: ${connectionErrorMessage}`);
-    console.log('⚡ [Database] Fallback in-memory MongoDB store is active and serving dynamic requests seamlessly.');
+    console.warn(`⚠️ [MongoDB] Could not connect to MongoDB: ${connectionErrorMessage}`);
+    console.log('⚡ [Database] Using in-memory fallback until MongoDB becomes available.');
   }
 }
 
 // Helper function to ensure database is seeded before data access (for serverless environments)
 async function ensureSeeded() {
-  if (!isMongoConnected && !isSeeded && memoryDb.vendors.length === 0) {
+  await ensureDatabaseReady();
+  if (!isMongoConnected && !isSeeded) {
     await seedDatabaseIfEmpty();
     isSeeded = true;
   }
 }
 
 export async function seedDatabaseIfEmpty(force = false): Promise<{ seeded: boolean; message: string }> {
+  await ensureDatabaseReady();
   if (isMongoConnected) {
     try {
       const vendorCount = await VendorModel.countDocuments();
@@ -219,9 +252,9 @@ export async function seedDatabaseIfEmpty(force = false): Promise<{ seeded: bool
     }
   } else {
     // Reset in-memory database
-    if (force || memoryDb.vendors.length === 0) {
-      // Use admin and demo vendor if in-memory store is empty
-      const vendorsToSeed = memoryDb.vendors.length === 0 ? [adminUser, demoVendor] : initialVendors;
+    const data = await getMemoryDb();
+    if (force || data.vendors.length === 0) {
+      const vendorsToSeed = data.vendors.length === 0 ? [adminUser, demoVendor] : initialVendors;
       
       // Hash passwords for in-memory store
       const vendorsWithHashedPasswords = await Promise.all(
@@ -290,6 +323,7 @@ export async function seedDatabaseIfEmpty(force = false): Promise<{ seeded: bool
 }
 
 export async function getDbStatus(): Promise<DbStatusInfo> {
+  await ensureDatabaseReady();
   const uri = process.env.MONGODB_URI || process.env.MONGO_URI || process.env.MONGODB_URL || '';
   const uriPreview = uri
     ? uri.replace(/\/\/([^:]+):([^@]+)@/, '//***:***@')
@@ -335,8 +369,8 @@ export async function getDbStatus(): Promise<DbStatusInfo> {
     message: isMongoConnected
       ? 'Connected to live MongoDB cluster with active Mongoose models'
       : (connectionErrorMessage
-        ? `MongoDB disconnected (${connectionErrorMessage}). Dynamic store running with Mongoose schema structures.`
-        : 'Running in resilient dynamic store. Add MONGODB_URI to connect to external MongoDB cluster.')
+        ? `MongoDB unavailable (${connectionErrorMessage}). Orders placed while MongoDB is unavailable are stored only in this serverless instance and may not persist.`
+        : 'Running in memory fallback. Add a reachable MONGODB_URI to persist data across requests.')
   };
 }
 
@@ -586,15 +620,16 @@ export const dbService = {
 
   async createOrder(orderData: any) {
     await ensureSeeded();
+    const normalizedOrder = { ...orderData };
     if (isMongoConnected) {
-      const doc = await OrderModel.create(orderData);
+      const doc = await OrderModel.create(normalizedOrder);
       // Also update or create customer record
-      await this.upsertCustomerFromOrder(orderData);
+      await this.upsertCustomerFromOrder(normalizedOrder);
       return doc.toObject();
     }
-    memoryDb.orders.unshift(orderData);
-    await this.upsertCustomerFromOrder(orderData);
-    return orderData;
+    memoryDb.orders.unshift(normalizedOrder);
+    await this.upsertCustomerFromOrder(normalizedOrder);
+    return normalizedOrder;
   },
 
   async updateOrderStatus(id: string, status: string) {

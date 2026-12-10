@@ -21,7 +21,9 @@ Create a `.env` file:
 
 ```
 MONGODB_URI=mongodb://localhost:27017/digital-menu
-JWT_SECRET=your-secret-key
+# Optional; defaults to dinesmart
+MONGODB_DB_NAME=digital-menu
+JWT_SECRET=a-long-random-secret
 PORT=3001
 ```
 

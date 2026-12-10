@@ -1,8 +1,13 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+const JWT_SECRET = process.env.JWT_SECRET;
 const SALT_ROUNDS = 10;
+
+function getJwtSecret(): string {
+  if (!JWT_SECRET) throw new Error('JWT_SECRET environment variable is required');
+  return JWT_SECRET;
+}
 
 export const hashPassword = async (password: string): Promise<string> => {
   return await bcrypt.hash(password, SALT_ROUNDS);
@@ -17,12 +22,12 @@ export const generateToken = (userId: string, role: string, vendorId?: string): 
   if (vendorId) {
     payload.vendorId = vendorId;
   }
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign(payload, getJwtSecret(), { expiresIn: '7d' });
 };
 
 export const verifyToken = (token: string): any => {
   try {
-    return jwt.verify(token, JWT_SECRET);
+    return jwt.verify(token, getJwtSecret());
   } catch (error) {
     return null;
   }

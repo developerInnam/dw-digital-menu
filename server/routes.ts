@@ -1,10 +1,19 @@
 import { Router, Request, Response } from 'express';
-import { dbService, getDbStatus, seedDatabaseIfEmpty } from './db.js';
+import { dbService, ensureDatabaseReady, getDbStatus, seedDatabaseIfEmpty } from './db.js';
 import { hashPassword, comparePassword, generateToken, verifyToken, DEFAULT_VENDOR_PERMISSIONS, DEFAULT_ADMIN_PERMISSIONS } from './utils/auth.js';
 import { authenticate, authorize, AuthRequest } from './middleware/auth.js';
 import { broadcastToVendor } from './broadcast.js';
 
 const router = Router();
+
+function handleError(err: any, res: Response) {
+  console.error('API request failed:', err);
+  res.status(500).json({ error: 'Internal server error' });
+}
+
+function getQueryValue(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
 
 // -------------------------------------------------------------
 // SYSTEM & DATABASE STATUS
@@ -518,15 +527,14 @@ router.delete('/products/:id', authenticate, async (req: AuthRequest, res: Respo
 
 router.get('/orders', async (req: Request, res: Response) => {
   try {
-    const { vendorId, phone, status } = req.query;
     const orders = await dbService.getOrders({
-      vendorId: vendorId as string,
-      phone: phone as string,
-      status: status as string
+      vendorId: getQueryValue(req.query.vendorId),
+      phone: getQueryValue(req.query.phone),
+      status: getQueryValue(req.query.status)
     });
     res.json(orders);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    handleError(err, res);
   }
 });
 
@@ -536,26 +544,52 @@ router.get('/orders/:id', async (req: Request, res: Response) => {
     if (!order) return res.status(404).json({ error: 'Order not found' });
     res.json(order);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    handleError(err, res);
   }
 });
 
 router.post('/orders', async (req: Request, res: Response) => {
   try {
+    await ensureDatabaseReady();
+    const dbStatus = await getDbStatus();
+    if (!dbStatus.isConnected) {
+      return res.status(503).json({
+        error: 'Order storage is temporarily unavailable because MongoDB is not connected. Please try again after database connectivity is restored.'
+      });
+    }
     const data = req.body;
-    if (!data.vendorId || !data.customerName || !data.customerPhone || !Array.isArray(data.items)) {
+    const hasValidItems = Array.isArray(data?.items) && data.items.length > 0 && data.items.every((item: any) => item && typeof item === 'object');
+    if (!data?.vendorId || !data.customerName || !data.customerPhone || !hasValidItems) {
       return res.status(400).json({ error: 'vendorId, customerName, customerPhone, and items array are required' });
     }
 
+    const vendor = await dbService.getVendorById(data.vendorId);
+    if (!vendor) return res.status(404).json({ error: 'Vendor not found' });
+
     const orderNumber = data.orderNumber || `#ORD-${Math.floor(1000 + Math.random() * 9000)}`;
-    const id = data.id || `ord-${Date.now()}`;
+    const id = data.id || `ord-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const createdAt = data.createdAt || new Date().toISOString();
+    const subtotal = Number(data.subtotal);
+    const discount = Number(data.discount || 0);
+    const gst = Number(data.gst || 0);
+    const deliveryFee = Number(data.deliveryFee || 0);
+    const total = Number(data.total);
+
+    if (!Number.isFinite(subtotal) || !Number.isFinite(total) || !Number.isFinite(discount) || !Number.isFinite(gst) || !Number.isFinite(deliveryFee)) {
+      return res.status(400).json({ error: 'Order totals must be valid numbers' });
+    }
 
     const newOrder = {
       ...data,
       id,
       orderNumber,
       createdAt,
+      subtotal,
+      discount,
+      gst,
+      deliveryFee,
+      total,
+      diningType: data.diningType || 'dine_in',
       orderStatus: data.orderStatus || 'received'
     };
 
@@ -569,14 +603,14 @@ router.post('/orders', async (req: Request, res: Response) => {
     
     res.status(201).json(created);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    handleError(err, res);
   }
 });
 
 router.patch('/orders/:id/status', async (req: Request, res: Response) => {
   try {
     const { status } = req.body;
-    if (!status) return res.status(400).json({ error: 'status is required' });
+    if (!status || typeof status !== 'string') return res.status(400).json({ error: 'status is required' });
     const updated = await dbService.updateOrderStatus(req.params.id, status);
     if (!updated) return res.status(404).json({ error: 'Order not found' });
     
@@ -588,19 +622,22 @@ router.patch('/orders/:id/status', async (req: Request, res: Response) => {
     
     res.json(updated);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    handleError(err, res);
   }
 });
 
 router.post('/orders/:id/review', async (req: Request, res: Response) => {
   try {
     const { rating, comment } = req.body;
-    if (rating === undefined) return res.status(400).json({ error: 'rating is required' });
-    const updated = await dbService.addOrderReview(req.params.id, Number(rating), comment || '');
+    const numericRating = Number(rating);
+    if (rating === undefined || !Number.isFinite(numericRating) || numericRating < 1 || numericRating > 5) {
+      return res.status(400).json({ error: 'rating must be a number between 1 and 5' });
+    }
+    const updated = await dbService.addOrderReview(req.params.id, numericRating, typeof comment === 'string' ? comment : '');
     if (!updated) return res.status(404).json({ error: 'Order not found' });
     res.json(updated);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    handleError(err, res);
   }
 });
 
