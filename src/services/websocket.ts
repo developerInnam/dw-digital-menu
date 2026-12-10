@@ -26,10 +26,13 @@ class WebSocketService {
     }
 
     // Local dev: frontend (Vite) on localhost, Express backend on :5000
+    // Use 127.0.0.1 explicitly: 'localhost' may resolve to ::1 (IPv6), where a
+    // different process can be squatting on port 5000 while our backend only
+    // listens on IPv4.
     const host = window.location.hostname;
     if (host === 'localhost' || host === '127.0.0.1') {
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      return `${protocol}//${host}:5000/ws`;
+      return `${protocol}//127.0.0.1:5000/ws`;
     }
 
     return null;

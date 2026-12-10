@@ -135,10 +135,20 @@ export async function initDatabase(): Promise<void> {
       connectTimeoutMS: 15000,
     });
 
-    const readyState = mongoose.connection.readyState as number;
-    isMongoConnected = readyState === mongoose.STATES.connected;
+    // mongoose.connect can resolve while the socket is still finishing its
+    // handshake on serverless runtimes; wait for the connected event.
+    if ((mongoose.connection.readyState as number) !== mongoose.STATES.connected) {
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('MongoDB connection did not reach ready state')), 10000);
+        mongoose.connection.once('connected', () => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+    }
+
+    isMongoConnected = true;
     connectionAttemptFinished = true;
-    if (!isMongoConnected) throw new Error('MongoDB connection did not reach ready state');
 
     console.log('✅ [MongoDB] Successfully connected to MongoDB database!');
     await seedDatabaseIfEmpty();
