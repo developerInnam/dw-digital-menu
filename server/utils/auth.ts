@@ -1,12 +1,12 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET;
 const SALT_ROUNDS = 10;
 
 function getJwtSecret(): string {
-  if (!JWT_SECRET) throw new Error('JWT_SECRET environment variable is required');
-  return JWT_SECRET;
+  const secret = process.env.JWT_SECRET;
+  if (!secret) throw new Error('JWT_SECRET environment variable is required');
+  return secret;
 }
 
 export const hashPassword = async (password: string): Promise<string> => {
