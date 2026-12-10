@@ -1,4 +1,5 @@
 import express from 'express';
+import path from 'path';
 import dotenv from 'dotenv';
 import cors from 'cors';
 import { createServer } from 'http';
@@ -7,8 +8,9 @@ import apiRoutes from './routes.js';
 import { initDatabase } from './db.js';
 import { registerClient } from './broadcast.js';
 
-dotenv.config();
-dotenv.config({ path: '.env.local' });
+// Resolve .env relative to this file so MONGODB_URI is found regardless of cwd
+dotenv.config({ path: path.join(__dirname, '.env') });
+dotenv.config({ path: path.join(__dirname, '.env.local') });
 
 const app = express();
 const server = createServer(app);

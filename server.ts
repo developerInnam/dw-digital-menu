@@ -6,7 +6,11 @@ import dotenv from 'dotenv';
 import apiRoutes from './server/routes';
 import { initDatabase } from './server/db';
 
-dotenv.config();
+// Load env files explicitly: secrets live in server/.env, frontend vars in root .env.
+// Resolving by cwd is unreliable depending on which entry point starts the server.
+dotenv.config({ path: './server/.env' });
+dotenv.config({ path: './server/.env.local' });
+dotenv.config({ path: '.env' });
 dotenv.config({ path: '.env.local' });
 
 const __filename = fileURLToPath(import.meta.url);

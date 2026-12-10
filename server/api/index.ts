@@ -1,11 +1,13 @@
 import express from 'express';
+import path from 'path';
 import dotenv from 'dotenv';
 import cors from 'cors';
 import apiRoutes from '../routes.js';
 import { initDatabase } from '../db.js';
 
-dotenv.config();
-dotenv.config({ path: '.env.local' });
+// Resolve .env relative to the server directory regardless of cwd
+dotenv.config({ path: path.join(__dirname, '..', '.env') });
+dotenv.config({ path: path.join(__dirname, '..', '.env.local') });
 
 const app = express();
 
