@@ -99,12 +99,23 @@ function getMemoryDb() {
   return memoryDbPromise;
 }
 
+const DB_INIT_TIMEOUT_MS = Number(process.env.DB_INIT_TIMEOUT_MS || 15000);
+
 export async function ensureDatabaseReady(): Promise<void> {
   if (!initializationPromise) {
-    initializationPromise = initDatabase().catch(async err => {
+    const init = initDatabase().catch(async err => {
       console.warn('Database initialization warning:', err);
       await getMemoryDb();
     });
+    // Never let a stalled MongoDB connect/seed block requests forever;
+    // serve from the fallback store while init continues in the background.
+    initializationPromise = Promise.race([
+      init,
+      new Promise<void>(resolve => setTimeout(() => {
+        console.warn(`⚠️ [Database] Initialization exceeded ${DB_INIT_TIMEOUT_MS}ms; using fallback for now.`);
+        resolve();
+      }, DB_INIT_TIMEOUT_MS))
+    ]);
   }
   await initializationPromise;
 }
