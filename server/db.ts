@@ -162,7 +162,11 @@ async function doInitDatabase(): Promise<void> {
     connectionAttemptFinished = true;
 
     console.log('✅ [MongoDB] Successfully connected to MongoDB database!');
-    await seedDatabaseIfEmpty();
+    try {
+      await performSeed(false);
+    } catch (seedErr) {
+      console.error('❌ [MongoDB] Initial seed failed:', seedErr);
+    }
   } catch (err: any) {
     isMongoConnected = false;
     connectionAttemptFinished = true;
@@ -183,6 +187,10 @@ async function ensureSeeded() {
 
 export async function seedDatabaseIfEmpty(force = false): Promise<{ seeded: boolean; message: string }> {
   await ensureDatabaseReady();
+  return performSeed(force);
+}
+
+async function performSeed(force: boolean): Promise<{ seeded: boolean; message: string }> {
   if (isMongoConnected) {
     try {
       const vendorCount = await VendorModel.countDocuments();
