@@ -87,6 +87,7 @@ let connectionAttemptFinished = false;
 let connectionErrorMessage = '';
 let isSeeded = false;
 let initializationPromise: Promise<void> | null = null;
+let initPromise: Promise<void> | null = null;
 
 function getMemoryDb() {
   if (!memoryDbPromise) {
@@ -108,7 +109,17 @@ export async function ensureDatabaseReady(): Promise<void> {
   await initializationPromise;
 }
 
-export async function initDatabase(): Promise<void> {
+export function initDatabase(): Promise<void> {
+  if (!initPromise) {
+    initPromise = doInitDatabase().catch(err => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  return initPromise;
+}
+
+async function doInitDatabase(): Promise<void> {
   await getMemoryDb();
   const uri = process.env.MONGODB_URI || process.env.MONGO_URI || process.env.MONGODB_URL;
 
